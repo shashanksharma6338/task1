@@ -1,0 +1,133 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Material Management Group</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center">
+    <div id="login-container" class="bg-white p-8 rounded-lg shadow-lg max-w-md w-full">
+        <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Admin Login</h2>
+        <form id="login-form" class="space-y-4">
+            <input type="text" id="username" placeholder="Username" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="password" id="password" placeholder="Password" required class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="submit" class="w-full bg-blue-600 text-white p-3 rounded-lg hover:bg-blue-700 transition">Login</button>
+        </form>
+    </div>
+
+    <div id="dashboard" class="hidden max-w-7xl mx-auto bg-white p-6 rounded-lg shadow-lg">
+        <header class="flex justify-center items-center mb-6">
+            <h1 class="text-3xl font-bold text-blue-800">Material Management Group</h1>
+            <button id="logout" class="absolute right-6 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition">Logout</button>
+        </header>
+        <div id="alert-container" class="mb-4"></div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="block bg-gray-200 p-4 rounded-lg text-center cursor-pointer hover:bg-gray-300 transition">Demand Control Register</div>
+            <div class="block bg-blue-600 text-white p-4 rounded-lg text-center cursor-pointer">Supply Order Register</div>
+            <div class="block bg-gray-200 p-4 rounded-lg text-center cursor-pointer hover:bg-gray-300 transition">Bill Control Register</div>
+        </div>
+        <div id="supply-register">
+            <div class="controls flex flex-wrap gap-4 mb-4">
+                <select id="financial-year" class="p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+                <input type="text" id="search" placeholder="Search..." class="p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="toggleAdvancedFilter()" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition">Advanced Filter</button>
+                <select id="sort" class="p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="serial_no">Serial No</option>
+                    <option value="supply_order_no">Supply Order No</option>
+                    <option value="nomenclature">Nomenclature</option>
+                    <option value="quantity">Quantity</option>
+                    <option value="delivery_period">Delivery Period</option>
+                    <option value="supply_order_value">Order Value</option>
+                    <option value="procurement_mode">Procurement Mode</option>
+                </select>
+                <button onclick="addRow()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">Add Row</button>
+                <button onclick="exportToExcel()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">Export to Excel</button>
+                <button onclick="document.getElementById('import-excel').click()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">Import Excel</button>
+                <input type="file" id="import-excel" accept=".xlsx,.xls" class="hidden">
+                <button onclick="showBackups()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">View Backups</button>
+            </div>
+            <div id="advanced-filter" class="hidden bg-gray-50 p-4 rounded-lg mb-4">
+                <h3 class="text-lg font-semibold mb-2">Advanced Filter</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <select name="serial_no" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Serial No</option></select>
+                    <select name="supply_order_no" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Supply Order No</option></select>
+                    <select name="nomenclature" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Nomenclature</option></select>
+                    <select name="quantity" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Quantity</option></select>
+                    <select name="delivery_period" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Delivery Period</option></select>
+                    <select name="supply_order_value" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Order Value</option></select>
+                    <select name="procurement_mode" class="filter-select p-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"><option value="">Select Procurement Mode</option></select>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="applyFilter()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">Apply Filter</button>
+                        <button type="button" onclick="resetFilter()" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition">Reset</button>
+                    </div>
+                </div>
+            </div>
+            <div id="backup-list" class="hidden bg-gray-50 p-4 rounded-lg mb-4">
+                <h3 class="text-lg font-semibold mb-2">Backup Files</h3>
+                <ul id="backup-files" class="space-y-2"></ul>
+            </div>
+            <div class="overflow-x-auto">
+                <table id="supply-table" class="w-full border-collapse">
+                    <thead>
+                        <tr class="bg-blue-600 text-white">
+                            <th class="p-3">Serial No</th>
+                            <th class="p-3">Supply Order No</th>
+                            <th class="p-3">Nomenclature</th>
+                            <th class="p-3">Quantity</th>
+                            <th class="p-3">Delivery Period</th>
+                            <th class="p-3">Supply Order Value</th>
+                            <th class="p-3">Procurement Mode</th>
+                            <th class="p-3">Actions</th>
+                            <th class="p-3">Arrange</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+.alert {
+    background: #ef4444;
+    color: white;
+    padding: 12px;
+    margin-bottom: 16px;
+    border-radius: 8px;
+    animation: slideIn 0.3s ease-in-out;
+}
+
+@keyframes slideIn {
+    from { transform: translateY(-10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+tr:hover {
+    background-color: #f1f5f9;
+    transition: background-color 0.2s;
+}
+
+button:disabled {
+    background-color: #d1d5db !important;
+    cursor: not-allowed;
+}

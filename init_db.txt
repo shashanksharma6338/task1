@@ -1,0 +1,24 @@
+CREATE DATABASE IF NOT EXISTS 1testdb;
+USE 1testdb;
+
+CREATE TABLE IF NOT EXISTS supply_orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    serial_no INT NOT NULL,
+    supply_order_no VARCHAR(255),
+    nomenclature VARCHAR(255),
+    quantity VARCHAR(50),
+    delivery_period DATE,
+    supply_order_value VARCHAR(100),
+    procurement_mode VARCHAR(255),
+    financial_year VARCHAR(10)
+);
+
+INSERT INTO supply_orders (serial_no, supply_order_no, nomenclature, quantity, delivery_period, supply_order_value, procurement_mode, financial_year) VALUES
+(1, 'SO-2023-001', 'Office Chairs', '50', '2025-08-10', '50000', 'Tender', '2023-2024'),
+(2, 'SO-2023-002', 'Laptops', '20', '2025-08-05', '1000000', 'Direct Purchase', '2023-2024'),
+(3, 'SO-2023-003', 'Printers', '10', '2025-08-15', '150000', 'Contract', '2023-2024'),
+(4, 'SO-2024-001', 'Desks', '30', '2025-09-01', '300000', 'Tender', '2024-2025'),
+(5, 'SO-2024-002', 'Projectors', '5', '2025-08-07', '250000', 'Direct Purchase', '2024-2025'),
+(6, 'SO-2024-003', 'Stationery', '1000', '2025-08-12', '50000', 'Contract', '2024-2025'),
+(1, 'SO-2010-001', 'Computers', '15', '2011-03-15', '750000', 'Tender', '2010-2011'),
+(2, 'SO-2010-002', 'Monitors', '25', '2011-04-01', '250000', 'Direct Purchase', '2010-2011');
